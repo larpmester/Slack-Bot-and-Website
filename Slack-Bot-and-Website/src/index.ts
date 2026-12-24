@@ -2,11 +2,14 @@ import {App} from "@slack/bolt";
 import {config} from "dotenv";
 import { applicationDefault, initializeApp } from "firebase-admin/app";
 import { getDatabase } from "firebase-admin/database";
+import { VercelReceiver } from "@vercel/slack-bolt";
 config();
-
+const receiver = new VercelReceiver();
 const app = new App({
     token: process.env.SLACK_BOT_TOKEN!,
     signingSecret: process.env.SLACK_SIGNING_SECRET!,
+    receiver,
+    deferInitialization: true,
 });
 
 
@@ -45,7 +48,7 @@ app.command("/gift", async ({command, ack, respond}) => {
         });
         return;
     }
-    let argList = (spaces[0]) + (spaces[2]);
+    let argList = (spaces[0]!) + (spaces[2]!);
     if(argList.length < 3) {
         await respond({
             response_type: "ephemeral",
@@ -63,8 +66,8 @@ app.command("/gift", async ({command, ack, respond}) => {
         y = randomInt(x,100);
     }
     await db.ref("gifts").push({
-        name: spaces[0],
-        message: spaces[1],
+        name: spaces[0]?.trim(),
+        message: spaces[1]?.trim(),
         picture: "gift"+spaces[2]?.trim()+".png",
         x: x,
         y: y
@@ -76,7 +79,4 @@ app.command("/gift", async ({command, ack, respond}) => {
     return;
 });
 
-(async () => {
-    await app.start(process.env.PORT || 3000);
-    app.logger.info("Slack bot running");
-})();
+export default {fetch: receiver.fetch};
