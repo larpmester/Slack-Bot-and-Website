@@ -1,9 +1,7 @@
 import {App} from "@slack/bolt";
-import {config} from "dotenv";
-import { applicationDefault, initializeApp } from "firebase-admin/app";
+import { cert, initializeApp } from "firebase-admin/app";
 import { getDatabase } from "firebase-admin/database";
 import { VercelReceiver } from "@vercel/slack-bolt";
-config();
 const receiver = new VercelReceiver();
 const app = new App({
     token: process.env.SLACK_BOT_TOKEN!,
@@ -11,10 +9,12 @@ const app = new App({
     receiver,
     deferInitialization: true,
 });
-
+const serviceAccount = JSON.parse(
+    process.env.GOOGLE_APPLICATION_CREDENTIALS_JSON!
+);
 
 const firebaseApp = initializeApp({
-    credential: applicationDefault(),
+    credential: cert(serviceAccount),
     databaseURL: "https://christmastree-212a6-default-rtdb.europe-west1.firebasedatabase.app"
 });
 
